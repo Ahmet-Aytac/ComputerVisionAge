@@ -1,0 +1,17 @@
+# Python 3.10-3.13 (developed with Python 3.13.3 on Windows 11, NVIDIA RTX 4050 Laptop GPU, 6 GB)
+#
+# 1) Install PyTorch with CUDA first, using the command from https://pytorch.org
+#    (developed with torch 2.11.0+cu128; the saved notebook run used torch 2.15.0 on the CPU). torchvision is not needed.
+# 2) Then:  pip install -r requirements.txt
+numpy==2.2.6
+pandas
+scipy
+scikit-learn==1.7.0
+scikit-image
+joblib
+pillow
+matplotlib
+tqdm
+transformers==5.22.1
+opencv-python==4.12.0.88  # OpenCV 5 no longer ships the Haar face-detector file
+jupyter                  # to run the notebook
