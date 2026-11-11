@@ -3,13 +3,6 @@
 # Reading the Prompt from the Face
 ### Age estimation for AI-generated portraits using pretrained vision transformers and classical image filters
 
-![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.11-EE4C2C?logo=pytorch&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7-F7931E?logo=scikitlearn&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
-![CV RMSE](https://img.shields.io/badge/nested--CV%20RMSE-4.65%20years-blue)
-![Kaggle](https://img.shields.io/badge/Kaggle%20public%20LB-4.75%20years%20·%20rank%202-20BEFF?logo=kaggle&logoColor=white)
-
 **CAP 6415 Computer Vision · Florida Atlantic University · Fall 2026 · [Ahmet Aytac](https://www.linkedin.com/in/ahmetegeaytac/)**
 
 </div>
@@ -87,6 +80,8 @@ The face box defines seven regions (forehead, eyes, crow's feet, cheeks, mouth l
 <p align="center"><img src="figures/face_regions.png" width="42%"></p>
 <p align="center"><em>Regions used by the face descriptors.</em></p>
 
+The boxes are placed relative to the detected face box, so they follow the face when it is off-centre or at a different size. Each region targets a known ageing cue: horizontal lines on the forehead, crow's feet beside the eyes, nasolabial folds beside the mouth, sagging under the chin and folds on the neck, and grey or white hair above the face.
+
 ### 2.2 Pretrained Vision Transformer encoders
 
 A Vision Transformer (book Ch. 26) cuts the image into patches, maps each patch to a vector (a token) with a linear projection, adds a position embedding and prepends a learned [CLS] token. Each of its 12 blocks then applies self-attention, exactly as defined in the book:
@@ -149,6 +144,8 @@ Data augmentation (book Ch. 36.2) trains a model on modified copies of the data 
 <p align="center"><img src="figures/degraded_copies.png" width="100%"></p>
 <p align="center"><em>An original training image and its four degraded copies.</em></p>
 
+The copies show which cues are fragile. Blur removes the fine wrinkles and pores, JPEG compression adds block artefacts that look like texture, grayscale removes skin tone and hair colour, and the crop removes the hair and part of the background. The age is still visible to a person in all four, so the model is trained to find it from the cues that survive.
+
 This lowered the overall RMSE from 5.13 to 4.97, and the RMSE on blurred images from 9.5 to 6.0.
 
 ### 2.6 Regression heads
@@ -163,6 +160,8 @@ Ordinary least squares would fit the 424 training ages perfectly with 3,294 feat
 
 <p align="center"><img src="figures/soft_labels.png" width="85%"></p>
 <p align="center"><em>Training weight of each age class for an image prompted at 69: one-hot (left) and soft labels (right).</em></p>
+
+With the one-hot label, 69 is the only correct class. With the soft label, 69 still has the largest weight (about 0.4), 64 and 72 receive about 0.2–0.3, 61 and 77 a small share, and every other age zero. The classifier is therefore taught that confusing 69 with 72 is a small mistake, which matches how close these prompts look in the images.
 
 Soft labels were the largest late improvement: they lowered the RMSE of the full model from 4.81 to 4.68, and of the classifier alone from 5.40 to 5.04.
 
@@ -181,18 +180,32 @@ The feature blocks have very different sizes and value ranges, so every feature 
 <p align="center"><img src="figures/head_weights.png" width="100%"></p>
 <p align="center"><em>Left: stacking weights. Right: RMSE of each head alone and of the stack (dashed line).</em></p>
 
+The soft-label classifier is the best head on its own (4.98) and receives almost half of the weight (0.47). The SVR on CLIP-B is weaker (5.44) but still receives 0.23, because its errors differ from those of the six-block heads (error correlation 0.58 with the six-block ridge). The ridge head on CLIP-B receives almost no weight (0.04): it uses the same features as the SVR and makes similar errors (correlation 0.72), so it adds little. The stack (4.65) is better than every single head, 0.33 years better than the best one, which is the effect of averaging partly independent errors described above.
+
 <p align="center"><img src="figures/calibration.png" width="50%"></p>
 <p align="center"><em>The stacked prediction z against the prompted age, with the calibration line.</em></p>
+
+The red calibration line lies almost on the dashed identity line (slope 1.018), so the weighted average is already close to unbiased and the calibration only stretches it slightly at the ends. The vertical spread of the points shows the uncertainty: below about 60 the images of one prompted age fall in a narrow band of z, while above 70 the same value of z can belong to prompts 15 or more years apart.
 
 Stacking four heads lowered the RMSE from 5.34 (one ridge head) to 5.13 when it was introduced. With the earlier nine-block features, one head scored 5.03 and two heads 4.76, against 4.68 for all four.
 
 ## 3. Results and analysis
 
 <p align="center"><img src="figures/final_predictions.png" width="100%"></p>
-<p align="center"><em>Left: nested cross-validation predictions against prompted age. Right: RMSE for each prompted age. The error is about 2–4 years up to the late 60s and increases above 70.</em></p>
+<p align="center"><em>Left: nested cross-validation predictions against prompted age. Right: RMSE for each prompted age.</em></p>
+
+Each point on the left is one training image, predicted by a model that did not see it. The points follow the diagonal closely over the whole range, with no age group shifted as a whole. The bars on the right show where the error comes from:
+
+- **Ages 4–34:** RMSE of 1.8–2.7 years. Children, teenagers and young adults change quickly in face shape and size, so neighbouring prompts look clearly different.
+- **Ages 37–64:** RMSE of 2.9–5.6 years. The face changes more slowly; the first wrinkles and grey hair appear, but their amount varies between images of the same prompt.
+- **Ages 69–103:** RMSE of 4.5–9.5 years, with peaks at 77 (7.8) and 103 (9.4). Almost all images in this range already show deep wrinkles and white hair, so neighbouring prompts look very similar.
+
+At 103 the predictions lie between about 88 and 100 and never reach 103. Prompt 103 is the oldest class, so any uncertainty can only move the prediction downwards; the same effect, in the other direction, makes 4-year-old prompts slightly over-predicted.
 
 <p align="center"><img src="figures/confusion_matrix.png" width="70%"></p>
-<p align="center"><em>Predictions rounded to the nearest prompted age. Most errors fall between neighbouring ages.</em></p>
+<p align="center"><em>Predictions rounded to the nearest prompted age. Each row shows how the images of one prompted age were predicted.</em></p>
+
+A perfect model would give a dark diagonal. Here 38% of the images are rounded to exactly the right age, and almost all others to one of the two neighbouring ages, so the mistakes are small rather than random. The diagonal is darkest for young prompts (20, 34 and 43 are each correct about 70% of the time) and spreads out from 51 onwards. Above 80 the rows cover four or five classes, and the row for 103 has no correct predictions: its images are spread over 90, 93 and 97.
 
 The public leaderboard is computed on a small subset of the test images, which gives a sampling uncertainty of roughly ±0.5 years, so the leaderboard score of 4.75 is consistent with the cross-validation estimate of 4.65.
 
@@ -201,13 +214,15 @@ The public leaderboard is computed on a small subset of the test images, which g
 <p align="center"><img src="figures/largest_errors.png" width="100%"></p>
 <p align="center"><em>The six largest errors.</em></p>
 
-Most of the remaining error is in the oldest age range. Above about 70, the texture-based cues (wrinkle density, skin tone, hair colour) change very little between prompted ages, and the generator draws 85, 93 and 103 almost the same way. Studies of facial ageing report shape changes that continue later in life: longer noses and ears, thinner lips, deeper nasolabial folds and a sagging jawline and eyelids (Windhager et al., 2019; Baldasso et al., 2019). The current descriptors measure mostly texture and colour, not shape, and it is not known whether this generator reproduces these shape changes consistently.
+All six are prompts of 69 or older, which matches the per-age error above. The errors go in both directions. Three prompts (69, 72, 77) are predicted 13–21 years too old: these images show very deep wrinkles and white hair, and look older than their prompt. Three prompts (93, 97, 103) are predicted 13–15 years too young: these faces are smiling, well lit or have fuller cheeks, and look younger than their prompt. In these cases the generator did not render the prompted age consistently, so part of this error is in the labels rather than in the model.
 
-The reported cross-validation score has two known sources of optimism. First, the nesting is approximate: the stacking weights and the calibration line are evaluated on held-out folds, but the out-of-fold head predictions they are fitted on come from heads whose training folds included the held-out images. A fully nested version would retrain all four heads inside every outer fold, at five times the cost. Second, the fixed settings (τ = 4, the SVR's C and ε, the ridge λ range, the classifier's C) were chosen during development on the same cross-validation. Both effects are expected to be small, because the stacking step has only four weights and a line, and the settings were not tuned in fine steps; the agreement with the leaderboard (4.75 vs 4.65) is consistent with this. Testing them would require a fully nested run and a separate hold-out split, which 424 images make costly.
+**Very old ages are hard to tell apart.** The model is accurate up to about 65 and becomes less reliable after that (Section 3). Above about 70, the generated faces already have deep wrinkles and white hair, and prompts such as 85, 93 and 103 look almost the same; it is hard to tell them apart by eye as well. Faces do keep changing in shape late in life (longer nose and ears, thinner lips, sagging jaw and eyelids; Windhager et al., 2019; Baldasso et al., 2019), but the descriptors here measure mostly texture and colour, and it is not known whether the generator draws these shape changes consistently.
+
+**The cross-validation score may be slightly optimistic.** A few settings (such as τ = 4 and the SVR settings) were chosen while looking at the same cross-validation, and the stacking step reuses head predictions from the same folds. Both effects should be small, since only a handful of values were chosen this way, and the leaderboard score (4.75) is close to the cross-validation score (4.65).
 
 ## 5. Getting started
 
-Python 3.10 or newer is required and a CUDA GPU is recommended. The model was developed on an NVIDIA RTX 4050 laptop GPU (PyTorch 2.11 with CUDA). The saved run in the notebook was made on the CPU with Python 3.13.3, PyTorch 2.15.0, transformers 5.22.1, scikit-learn 1.7.0, NumPy 2.2.6 and OpenCV 4.12.0, and reproduced the same score.
+Python 3.10 or newer is required and a CUDA GPU is recommended. The model was developed on an NVIDIA RTX 4050 laptop GPU. The saved run in the notebook was made on the CPU with Python 3.13.3, PyTorch 2.15.0, transformers 5.22.1, scikit-learn 1.7.0, NumPy 2.2.6 and OpenCV 4.12.0, and reproduced the same score.
 
 ```bash
 # 1. install PyTorch with CUDA (see pytorch.org), then
@@ -232,14 +247,14 @@ Repository structure:
 └── .gitignore               # excludes competition data, caches and outputs
 ```
 
-The notebook also provides `predict_folder(path)` to apply the saved model to a new folder of images, and `train_on_folder(path)` to retrain the same pipeline on a larger labelled dataset.
-
 ## 6. Development experiments and ablations
 
 The final design was chosen through 16 experiments run during development. Their code is not included in this repository; the tables below summarise their results. Every candidate was evaluated with the same nested 5-fold cross-validation. Repeating the evaluation over five random splits gave a standard deviation of 0.054 years, so smaller differences were treated as ties, and among tied candidates the simpler one was kept. The Kaggle leaderboard was not used for any of these decisions.
 
 <p align="center"><img src="figures/progress.png" width="85%"></p>
 <p align="center"><em>RMSE after each development step; each step adds one component to the previous one.</em></p>
+
+The grey bars are baselines that use no pretrained encoder with a trained head. Predicting the mean age (29.5) shows how spread the ages are; zero-shot CLIP (14.2) and the classical filters alone (14.5 on the whole image, 9.6 on face regions) carry real age information but are far from usable. The large step is the move to frozen encoders with a trained head (5.79). After that, each step gives a smaller gain, between 0.06 and 0.37 years, and the last step (red) removes components without losing accuracy.
 
 | Development step | RMSE |
 |---|---:|
@@ -271,6 +286,8 @@ Starting from the nine-block model (4.68), groups of components were removed one
 
 <p align="center"><img src="figures/ideas_tested.png" width="85%"></p>
 <p align="center"><em>Change in RMSE for each tested idea, relative to the model at the time it was tested. Green: kept. Blue: removal kept at equal accuracy. Grey: within the noise level, not kept. Red: worse.</em></p>
+
+Bars to the right improved the model, bars to the left made it worse, and the yellow band (±0.054) is the noise level, inside which a difference cannot be told apart from a different random split. The largest gains came from how the model is trained and combined (stacking, degraded copies, soft labels), not from adding more encoders. The red bars show what is needed: using only one head, only three blocks or no filter descriptors makes the model clearly worse, and adding large encoders such as DINOv2-L or all three ConvNeXt blocks also hurts, because 424 images are too few to fit thousands of extra features.
 
 Ideas that did not improve the model:
 
