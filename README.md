@@ -5,6 +5,7 @@
 
 **CAP 6415 Computer Vision · Florida Atlantic University · Fall 2026 · [Ahmet Aytac](https://www.linkedin.com/in/ahmetegeaytac/)**
 
+Presentation link (youtube video demonstrating the project): (https://youtu.be/fACPSSUYuUc)
 </div>
 
 ---
