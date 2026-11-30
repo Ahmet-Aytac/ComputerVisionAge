@@ -1,4 +1,4 @@
-r<div align="center">
+<div align="center">
 
 # Reading the Prompt from the Face
 ### Age estimation for AI-generated portraits using pretrained vision transformers and classical image filters
