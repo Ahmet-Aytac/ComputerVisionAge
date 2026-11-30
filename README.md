@@ -1,4 +1,4 @@
-<div align="center">
+r<div align="center">
 
 # Reading the Prompt from the Face
 ### Age estimation for AI-generated portraits using pretrained vision transformers and classical image filters
@@ -11,7 +11,7 @@
 
 This repository contains a solution to the CAP 6415 Kaggle competition *Generative Prompt Age Estimation*. Every image in the competition is a portrait generated from a text prompt that includes an age, and the goal is to predict that age from the image.
 
-The model uses four pretrained Vision Transformer encoders (CLIP, DINOv2 and FaRL, the latter on both the full image and a face crop) as fixed feature extractors, together with hand-designed descriptors computed with classical filters: Laplacian of Gaussian, steerable filters, Harris corners, Retinex and bilateral filtering. Only four small models are trained on top of these features: two ridge regressions, a logistic regression over ages and a support vector regression. With 424 labelled training images, the model reaches an RMSE of 4.65 years in nested cross-validation and 4.75 years on the Kaggle public leaderboard (rank 2 as of 8 November 2026). No network is fine-tuned and no external data is used.
+The model uses four pretrained Vision Transformer encoders (CLIP, DINOv2 and FaRL, the latter on both the full image and a face crop) as fixed feature extractors, together with hand-designed descriptors computed with classical filters: Laplacian of Gaussian, steerable filters, Harris corners, Retinex and bilateral filtering. Only four small models are trained on top of these features: two ridge regressions, a logistic regression over ages and a support vector regression. With 424 labelled training images, the model reaches an RMSE of 4.65 years in nested cross-validation and 4.75 years on the Kaggle public leaderboard. No network is fine-tuned and no external data is used.
 
 <p align="center">
   <img src="figures/model_diagram.png" width="100%">
@@ -25,7 +25,7 @@ The model uses four pretrained Vision Transformer encoders (CLIP, DINOv2 and FaR
 | RMSE, nested 5-fold cross-validation (424 images) | 4.65 years |
 | Mean absolute error | 3.50 years |
 | Predictions within 3 / 5 / 10 years | 55% / 74% / 95% |
-| RMSE, Kaggle public leaderboard | 4.75 years (rank 2 as of 8 November 2026) |
+| RMSE, Kaggle public leaderboard | 4.75 years
 
 As baselines, predicting the mean age gives an RMSE of 29.5 years and zero-shot CLIP ("a photo of a 40-year-old person") gives 14.2 years.
 
