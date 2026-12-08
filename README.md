@@ -6,6 +6,9 @@
 **CAP 6415 Computer Vision · Florida Atlantic University · Fall 2026 · [Ahmet Aytac](https://www.linkedin.com/in/ahmetegeaytac/)**
 
 Presentation link (youtube video demonstrating the project): (https://youtu.be/fACPSSUYuUc)
+
+* Note the final results are in submission.csv
+  
 </div>
 
 ---
@@ -19,7 +22,7 @@ The model uses four pretrained Vision Transformer encoders (CLIP, DINOv2 and FaR
 </p>
 <p align="center"><em>Pipeline. Blue: pretrained encoders (frozen). Orange: filter-based descriptors. Green: models trained on the competition data. Red: stacking and calibration.</em></p>
 
-* Note the final results are in submission.csv
+
 
 ## Results
 
