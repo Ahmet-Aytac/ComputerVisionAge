@@ -19,6 +19,8 @@ The model uses four pretrained Vision Transformer encoders (CLIP, DINOv2 and FaR
 </p>
 <p align="center"><em>Pipeline. Blue: pretrained encoders (frozen). Orange: filter-based descriptors. Green: models trained on the competition data. Red: stacking and calibration.</em></p>
 
+* Note the final results are in submission.csv
+
 ## Results
 
 | Metric | Value |
